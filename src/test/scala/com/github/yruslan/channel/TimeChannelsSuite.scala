@@ -15,12 +15,13 @@
 
 package com.github.yruslan.channel
 
-import org.scalatest.wordspec.AnyWordSpec
 import org.scalatest.concurrent.Eventually
 import org.scalatest.time.{Millis, Seconds, Span}
+import org.scalatest.wordspec.AnyWordSpec
 
 import java.time.Instant
-import java.util.concurrent.TimeUnit
+import java.util.concurrent.{Callable, FutureTask, TimeUnit}
+import scala.concurrent.Await
 import scala.concurrent.ExecutionContext.Implicits.global
 import scala.concurrent.duration.Duration
 
@@ -75,6 +76,50 @@ class TimeChannelsSuite extends AnyWordSpec with Eventually {
 
       eventually {
         assert(ticker.isClosed)
+      }
+    }
+
+    "close with an undelivered value should be non-blocking" in {
+      class ObservableSyncChannel extends SyncChannel[Int] {
+        def hasPendingValue: Boolean = {
+          lock.lock()
+          try syncValue.nonEmpty
+          finally lock.unlock()
+        }
+      }
+
+      val channel = new ObservableSyncChannel
+
+      val sendTask = new FutureTask[Unit](new Callable[Unit] {
+        override def call(): Unit = channel.send(42)
+      })
+      val closeTask = new FutureTask[Unit](new Callable[Unit] {
+        override def call(): Unit = channel.close()
+      })
+
+      val sender = new Thread(sendTask, "test-sender")
+      val closer = new Thread(closeTask, "test-closer")
+      sender.setDaemon(true)
+      closer.setDaemon(true)
+
+      try {
+        sender.start()
+        eventually {
+          assert(channel.hasPendingValue)
+        }
+
+        closer.start()
+        closeTask.get(2, TimeUnit.SECONDS)
+        sendTask.get(2, TimeUnit.SECONDS)
+        assert(!channel.isClosed)
+        val r = channel.recv()
+        assert(channel.isClosed)
+        assert(r == 42)
+      } finally {
+        closeTask.cancel(true)
+        sendTask.cancel(true)
+        closer.join(1000)
+        sender.join(1000)
       }
     }
   }

@@ -21,7 +21,8 @@ import org.scalatest.BeforeAndAfterAll
 import org.scalatest.wordspec.AnyWordSpec
 
 import java.time.Instant
-import java.util.concurrent.{Executors, TimeUnit}
+import java.util.concurrent.atomic.AtomicReference
+import java.util.concurrent.{CountDownLatch, Executors, TimeUnit}
 import scala.collection.mutable.ListBuffer
 import scala.concurrent._
 import scala.concurrent.duration.{Duration, SECONDS}
@@ -95,7 +96,7 @@ class ChannelSuite extends AnyWordSpec with BeforeAndAfterAll {
       assert(v3 == 3)
     }
 
-    "closing a synchronous channel should block if the pending message is not received" in {
+    "closing a synchronous channel should not block if the pending message is not received" in {
       val ch = Channel.make[Int]
 
       val f = Future {
@@ -105,37 +106,40 @@ class ChannelSuite extends AnyWordSpec with BeforeAndAfterAll {
 
       ch.send(1)
 
-      intercept[TimeoutException] {
-        Await.result(f, Duration.create(50, TimeUnit.MILLISECONDS))
-      }
+      Await.result(f, Duration.create(50, TimeUnit.MILLISECONDS))
     }
 
-    "closing a synchronous channel should block until the pending message is not received" in {
-      val start = Instant.now()
+    "closing a synchronous channel should not block and receiver can still receive the message" in {
       val ch = Channel.make[Int](0)
-      var v: Option[Int] = None
+      val senderThread = new AtomicReference[Thread](null)
+      val senderStarted = new CountDownLatch(1)
 
-      Future {
-        Thread.sleep(120L)
-        v = Option(ch.recv())
-      }
-
-      Future {
+      val sendFuture = Future {
+        senderThread.set(Thread.currentThread())
+        senderStarted.countDown()
         ch.send(1)
       }
 
-      val f2 = Future {
-        Thread.sleep(50L)
-        ch.close()
+      // Wait until the sender is parked inside send() waiting for a receiver
+      assert(senderStarted.await(2, TimeUnit.SECONDS))
+      val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(2)
+      while (senderThread.get().getState != Thread.State.WAITING &&
+        senderThread.get().getState != Thread.State.TIMED_WAITING &&
+        System.nanoTime() < deadline) {
+        Thread.`yield`()
       }
 
-      Await.result(f2, Duration.create(2, TimeUnit.SECONDS))
-      val finish = Instant.now()
+      // Closing must not block even though the message is pending
+      val closeFuture = Future {
+        ch.close()
+      }
+      Await.result(closeFuture, Duration.create(2, TimeUnit.SECONDS))
 
-      assert(v.nonEmpty)
-      assert(v.contains(1))
-      assert(java.time.Duration.between(start, finish).toMillis >= 60L)
-      assert(java.time.Duration.between(start, finish).toMillis < 2000L)
+      // The receiver can still get the pending message
+      val v = ch.recv()
+      Await.result(sendFuture, Duration.create(2, TimeUnit.SECONDS))
+
+      assert(v == 1)
     }
 
     "reading a closed channel should thrown an exception" in {
