@@ -27,4 +27,4 @@ crossScalaVersions := Seq(scala211, scala212, scala213)
 
 scalacOptions := scalacOptionsFor(scalaVersion.value)
 
-libraryDependencies += "org.scalatest" %% "scalatest" % "3.2.18" % "test"
+libraryDependencies += "org.scalatest" %% "scalatest" % "3.2.20" % "test"
