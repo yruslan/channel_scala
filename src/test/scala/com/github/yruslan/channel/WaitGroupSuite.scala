@@ -23,9 +23,7 @@ class WaitGroupSuite extends AnyWordSpec with Eventually {
         }.start()
       }
       wg.await()
-      eventually {
-        assert(counter.get() == n)
-      }
+      assert(counter.get() == n)
     }
 
     "done()" should {
@@ -33,10 +31,8 @@ class WaitGroupSuite extends AnyWordSpec with Eventually {
         val wg = WaitGroup()
         wg.add()
         wg.done()
-        eventually {
-          assertThrows[NegativeWaitGroupCounter] {
-            wg.done()
-          }
+        assertThrows[NegativeWaitGroupCounter] {
+          wg.done()
         }
       }
     }
@@ -52,8 +48,7 @@ class WaitGroupSuite extends AnyWordSpec with Eventually {
         }
 
         setUncaughtExceptionHandler(t) { (_, e) =>
-          exceptionCaught = true
-          assert(e.isInstanceOf[NegativeWaitGroupCounter])
+          exceptionCaught = e.isInstanceOf[NegativeWaitGroupCounter]
         }
 
         t.start()
