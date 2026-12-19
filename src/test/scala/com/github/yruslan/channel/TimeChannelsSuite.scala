@@ -49,6 +49,7 @@ class TimeChannelsSuite extends AnyWordSpec with Eventually {
       }
 
       ticker.close()
+      ticker.tryRecv()
       assert(ticker.isClosed)
     }
 

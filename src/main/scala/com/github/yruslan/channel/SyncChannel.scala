@@ -33,6 +33,7 @@ class SyncChannel[T] extends Channel[T] {
         writeWaiters.foreach(w => w.sem.release())
         crd.signalAll()
         cwr.signalAll()
+        sender = -1
       }
     } finally {
       lock.unlock()

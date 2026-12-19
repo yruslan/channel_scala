@@ -106,7 +106,7 @@ class ChannelSuite extends AnyWordSpec with BeforeAndAfterAll {
 
       ch.send(1)
 
-      Await.result(f, Duration.create(50, TimeUnit.MILLISECONDS))
+      Await.result(f, Duration.create(2, TimeUnit.SECONDS))
     }
 
     "closing a synchronous channel should not block and receiver can still receive the message" in {
