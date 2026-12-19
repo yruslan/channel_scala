@@ -13,7 +13,6 @@
  * limitations under the License.
  */
 
-addSbtPlugin("org.scoverage"     % "sbt-scoverage" % "1.6.0")
-addSbtPlugin("com.jsuereth"      % "sbt-pgp"       % "2.0.0")
-addSbtPlugin("de.heikoseeberger" % "sbt-header"    % "5.2.0")
-addSbtPlugin("com.github.sbt"    % "sbt-release"   % "1.1.0")
+addSbtPlugin("org.scoverage"     % "sbt-scoverage"  % "1.6.0")
+addSbtPlugin("de.heikoseeberger" % "sbt-header"     % "5.7.0")
+addSbtPlugin("com.github.sbt"    % "sbt-ci-release" % "1.11.1")

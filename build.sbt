@@ -28,8 +28,3 @@ crossScalaVersions := Seq(scala211, scala212, scala213)
 scalacOptions := scalacOptionsFor(scalaVersion.value)
 
 libraryDependencies += "org.scalatest" %% "scalatest" % "3.2.20" % "test"
-
-releasePublishArtifactsAction := PgpKeys.publishSigned.value
-
-releaseCrossBuild := true
-addCommandAlias("releaseNow", ";set releaseVersionBump := sbtrelease.Version.Bump.Bugfix; release with-defaults")
