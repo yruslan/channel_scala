@@ -140,4 +140,31 @@ class ChannelMapSuite extends AnyWordSpec {
 
   }
 
+  "Channel.map() length and capacity" should {
+    "delegate to the input channel" in {
+      val ch1 = Channel.make[Int](3)
+      val ch2 = ch1.map(v => v.toString)
+
+      assert(ch2.length == 0)
+      assert(ch2.capacity == 3)
+
+      ch1.send(1)
+      ch1.send(2)
+
+      assert(ch2.length == 2)
+      assert(ch2.capacity == 3)
+
+      ch2.recv()
+
+      assert(ch1.length == 1)
+      assert(ch2.length == 1)
+    }
+
+    "report zero capacity for a synchronous input channel" in {
+      val ch2 = Channel.make[Int].map(v => v.toString)
+
+      assert(ch2.length == 0)
+      assert(ch2.capacity == 0)
+    }
+  }
 }

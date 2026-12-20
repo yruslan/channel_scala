@@ -295,4 +295,27 @@ class ChannelFilterSuite extends AnyWordSpec {
 
   }
 
+  "Channel.filter() length and capacity" should {
+    "delegate to the input channel" in {
+      val ch1 = Channel.make[Int](3)
+      val ch2 = ch1.filter(v => v != 2)
+
+      assert(ch2.length == 0)
+      assert(ch2.capacity == 3)
+
+      ch1.send(1)
+      ch1.send(2)
+
+      // length reflects the underlying channel, filtering is applied on receive
+      assert(ch2.length == 2)
+      assert(ch2.capacity == 3)
+    }
+
+    "report zero capacity for a synchronous input channel" in {
+      val ch2 = Channel.make[Int].filter(v => v != 2)
+
+      assert(ch2.length == 0)
+      assert(ch2.capacity == 0)
+    }
+  }
 }
