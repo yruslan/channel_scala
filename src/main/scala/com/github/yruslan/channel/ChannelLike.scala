@@ -17,4 +17,13 @@ package com.github.yruslan.channel
 
 trait ChannelLike {
   def isClosed: Boolean
+
+  /** Returns the number of elements in the channel that are not yet received. */
+  def length: Int
+
+  /**
+   * Returns the capacity of the channel in terms of how many elements can be buffered.
+   * Synchronous channels always returns 0 because no elements can be buffered.
+   */
+  def capacity: Int
 }

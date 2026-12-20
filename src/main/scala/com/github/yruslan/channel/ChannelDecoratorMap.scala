@@ -19,6 +19,10 @@ import com.github.yruslan.channel.impl.Selector
 import scala.concurrent.duration.Duration
 
 class ChannelDecoratorMap[T, U](inputChannel: ReadChannel[T], f: T => U) extends ChannelDecorator[T](inputChannel) with ReadChannel[U] {
+  override def length: Int = inputChannel.length
+
+  override def capacity: Int = inputChannel.capacity
+
   @throws[InterruptedException]
   override def recv(): U = f(inputChannel.recv())
 

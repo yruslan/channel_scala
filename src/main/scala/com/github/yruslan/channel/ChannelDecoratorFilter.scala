@@ -22,6 +22,10 @@ import java.time.Instant.now
 import scala.concurrent.duration.{Duration, MILLISECONDS}
 
 class ChannelDecoratorFilter[T](inputChannel: ReadChannel[T], pred: T => Boolean) extends ChannelDecorator[T](inputChannel) with ReadChannel[T] {
+  override def length: Int = inputChannel.length
+
+  override def capacity: Int = inputChannel.capacity
+
   @throws[InterruptedException]
   override def recv(): T = {
     var v = inputChannel.recv()
