@@ -20,7 +20,9 @@ import org.scalatest.time.{Millis, Seconds, Span}
 import org.scalatest.wordspec.AnyWordSpec
 
 import java.time.Instant
-import java.util.concurrent.{Callable, FutureTask, TimeUnit}
+import java.util.concurrent.atomic.AtomicReference
+import java.util.concurrent.{Callable, CountDownLatch, FutureTask, TimeUnit}
+import scala.util.control.NonFatal
 import scala.concurrent.Await
 import scala.concurrent.ExecutionContext.Implicits.global
 import scala.concurrent.duration.Duration
@@ -68,6 +70,31 @@ class TimeChannelsSuite extends AnyWordSpec with Eventually {
       assert(java.time.Duration.between(start, middle).toMillis <= 500L)
       assert(java.time.Duration.between(middle, finish).toMillis >= 10L)
       assert(java.time.Duration.between(middle, finish).toMillis <= 500L)
+    }
+
+    "not throw in the thread that processes ticks when the ticker is closed" in {
+      val ticker = TimeChannels.ticker(Duration(50, TimeUnit.MILLISECONDS))
+      val firstTick = new CountDownLatch(1)
+      val failure = new AtomicReference[Throwable](null)
+
+      val consumer = TestUtils.createThread {
+        try {
+          ticker.foreach(_ => firstTick.countDown())
+        } catch {
+          case NonFatal(ex) => failure.set(ex)
+        }
+      }
+      consumer.start()
+
+      // Make sure the consumer is actually processing ticks before closing
+      assert(firstTick.await(2, TimeUnit.SECONDS))
+
+      ticker.close()
+
+      consumer.join(2000L)
+
+      assert(!consumer.isAlive, "The consumer thread should finish after the ticker is closed")
+      assert(failure.get() == null, s"The consumer thread threw: ${failure.get()}")
     }
 
     "close immediately without waiting for ticks" in {
