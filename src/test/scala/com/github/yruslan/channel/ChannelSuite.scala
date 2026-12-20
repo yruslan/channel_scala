@@ -1299,4 +1299,96 @@ class ChannelSuite extends AnyWordSpec with BeforeAndAfterAll {
       assert(ch1.recv() == "hello")
     }
   }
+
+  "length and capacity" should {
+    "be 0 for a synchronous channel with no pending sender" in {
+      val ch = Channel.make[Int]
+
+      assert(ch.length == 0)
+      assert(ch.capacity == 0)
+    }
+
+    "report a pending message of a synchronous channel while keeping capacity 0" in {
+      val ch = Channel.make[Int]
+
+      val f = Future {
+        ch.send(1)
+      }
+
+      // The sender can't complete until the message is received, so length eventually becomes 1
+      val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(2)
+      while (ch.length == 0 && System.nanoTime() < deadline) {
+        Thread.`yield`()
+      }
+
+      assert(ch.length == 1)
+      assert(ch.capacity == 0)
+
+      assert(ch.recv() == 1)
+      Await.result(f, Duration.create(2, TimeUnit.SECONDS))
+
+      assert(ch.length == 0)
+      assert(ch.capacity == 0)
+    }
+
+    "track the number of buffered messages of an asynchronous channel" in {
+      val ch = Channel.make[Int](3)
+
+      assert(ch.length == 0)
+      assert(ch.capacity == 3)
+
+      ch.send(1)
+      ch.send(2)
+
+      assert(ch.length == 2)
+      assert(ch.capacity == 3)
+
+      ch.send(3)
+
+      assert(ch.length == 3)
+
+      ch.recv()
+
+      assert(ch.length == 2)
+      assert(ch.capacity == 3)
+    }
+
+    "not count messages that were not sent by a failed trySend()" in {
+      val ch = Channel.make[Int](1)
+
+      assert(ch.trySend(1))
+      assert(!ch.trySend(2))
+
+      assert(ch.length == 1)
+      assert(ch.capacity == 1)
+    }
+
+    "keep pending messages after an asynchronous channel is closed" in {
+      val ch = Channel.make[Int](2)
+
+      ch.send(1)
+      ch.send(2)
+      ch.close()
+
+      assert(ch.length == 2)
+      assert(ch.capacity == 2)
+
+      ch.recv()
+
+      assert(ch.length == 1)
+    }
+
+    "have the maximum capacity for an unbounded channel" in {
+      val ch = Channel.makeUnbounded[Int]
+
+      assert(ch.length == 0)
+      assert(ch.capacity == Int.MaxValue)
+
+      ch.send(1)
+      ch.send(2)
+
+      assert(ch.length == 2)
+      assert(ch.capacity == Int.MaxValue)
+    }
+  }
 }
