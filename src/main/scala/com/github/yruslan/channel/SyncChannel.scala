@@ -23,6 +23,18 @@ class SyncChannel[T] extends Channel[T] {
   protected var syncValue: Option[T] = None
   protected var sender: Long = -1
 
+  override def length: Int = {
+    lock.lock()
+    try {
+      if (syncValue.isDefined) 1 else 0
+    } finally {
+      lock.unlock()
+    }
+  }
+
+  /** Synchronous channels always returns 0 because no elements can be buffered. */
+  override def capacity: Int = 0
+
   @throws[InterruptedException]
   final override def close(): Unit = {
     lock.lock()

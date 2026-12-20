@@ -25,6 +25,19 @@ class AsyncChannel[T](maxCapacity: Int) extends Channel[T] {
 
   protected val q = new mutable.Queue[T]
 
+  override def length: Int = {
+    lock.lock()
+    try {
+      q.size
+    } finally {
+      lock.unlock()
+    }
+  }
+
+  override def capacity: Int = {
+    maxCapacity
+  }
+
   final override def close(): Unit = {
     lock.lock()
     try {
