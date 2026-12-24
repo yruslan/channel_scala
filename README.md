@@ -546,6 +546,10 @@ val lst = chInput.toList // List(1, 2, 3)
 ```
 
 ## Changelog
+- #### 0.2.2 released Dec 20, 2026.
+    - Add `.length` and `.capacity` methods to the number of elements currently in the channel and the maximum buffer capacity.
+    - Made `.close()` methods of channels non-blocking.
+
 - #### 0.2.1 released May 11, 2024.
     - Add [wait groups](https://github.com/yruslan/channel_scala/tree/master?tab=readme-ov-file#waitgroup).
     - Improve the performance of time-based channels.
